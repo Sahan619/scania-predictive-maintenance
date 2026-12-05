@@ -2,68 +2,70 @@
 
 ## Summary
 
-This report compares Logistic Regression, K-Nearest Neighbors (KNN), and Gaussian Naive Bayes using out-of-fold predictions on the development data. **Logistic Regression achieved the highest out-of-fold Average Precision (0.7272) among these three configurations.** This is a useful leading result for the imbalanced dataset, not proof that one model is best for every operational goal. Logistic Regression and Gaussian Naive Bayes tied for highest recall (0.8850), and K-Nearest Neighbors had the highest F1-score (0.6186).
+The five classical models were evaluated on the 48,000-record development split. **Logistic Regression had the highest pooled out-of-fold Average Precision (0.7272) among the tested configurations.** The highest recall (0.8850) was shared by Logistic Regression and Gaussian Naive Bayes; K-Nearest Neighbors had the highest F1-score (0.6186). These rankings reflect different metrics and do not alone determine the operationally preferred model.
 
 ## Model configurations
 
-- Logistic Regression: StandardScaler; class_weight='balanced'; solver='lbfgs'; max_iter=2000; random_state=42.
-- KNN: StandardScaler; n_neighbors=5; uniform voting (scikit-learn default).
-- Gaussian Naive Bayes: StandardScaler; scikit-learn defaults (priors=None, var_smoothing=1e-9).
+- Logistic Regression: class_weight='balanced', max_iter=2000; scaled features.
+- KNN: n_neighbors=5; scaled features.
+- Gaussian Naive Bayes: scikit-learn defaults; scaled features.
+- Decision Tree: class_weight='balanced', max_depth=12, min_samples_leaf=2.
+- Random Forest: 300 trees, max_depth=12, min_samples_leaf=2, class_weight='balanced_subsample'.
 
-Every model used the shared `make_training_pipeline()` with median imputation, constant-feature removal, and StandardScaler. Missing-value indicators and SMOTE were disabled. The only classification threshold used for predicted labels was 0.5.
+All models use the shared preprocessing pipeline: median imputation and constant-feature removal. Scaling is enabled for Logistic Regression, KNN, and Gaussian Naive Bayes. Preprocessing is fitted inside each CV training fold. SMOTE and missingness indicators are disabled; class weights are applied to Logistic Regression, Decision Tree, and Random Forest. Thresholded metrics use 0.5.
 
 ## Methodology
 
-- Loaded the original 60,000-row Scania training CSV through `load_aps_csv()`. Labels are encoded as non-APS (`neg`) = 0 and APS failure (`pos`) = 1.
-- Called `split_development_data()` for the agreed 80/20 stratified split (`random_state=42`). Only the 48,000 development records (47,200 non-APS and 800 APS failures) were used here.
-- Ran 5-fold `StratifiedKFold` with `shuffle=True` and `random_state=42` on the original, unprocessed development features.
-- Fitted preprocessing only within each training fold via the pipeline. Validation records were not resampled; the holdout and official test set were not used for model selection.
-- Calculated precision, recall, F1-score, ROC-AUC and Average Precision from each fold, plus pooled out-of-fold metrics across all development records. ROC-AUC and Average Precision use probabilities; thresholded metrics use the 0.5 probability threshold.
-- Average Precision is used as the PR-AUC summary. It is not the trapezoidal area under the precision-recall curve.
+- Used the official UCI APS training set and shared stratified 80/20 split (`random_state=42`). Only development data was used; holdout and official test data were excluded.
+- Evaluated models with shuffled five-fold stratified CV (`random_state=42`) and pooled out-of-fold predictions.
+- Reported precision, recall, F1, ROC-AUC, and Average Precision. Average Precision summarizes the precision-recall curve; it is not trapezoidal PR-AUC.
+- Learning curves use three-fold stratified CV and five training sizes (20% to 100%), scored with Average Precision. This separate diagnostic uses development data only.
 
 ## Pooled out-of-fold results
 
 | Model | Precision | Recall | F1 | ROC-AUC | Average Precision | TN | FP | FN | TP |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Logistic Regression | 0.3909 | 0.8850 | 0.5423 | 0.9531 | 0.7272 | 46097 | 1103 | 92 | 708 |
+| Random Forest | 0.4686 | 0.8287 | 0.5986 | 0.9790 | 0.6751 | 46448 | 752 | 137 | 663 |
 | K-Nearest Neighbors | 0.8012 | 0.5038 | 0.6186 | 0.9038 | 0.6398 | 47100 | 100 | 397 | 403 |
+| Decision Tree | 0.3567 | 0.8263 | 0.4983 | 0.8786 | 0.4898 | 46008 | 1192 | 139 | 661 |
 | Gaussian Naive Bayes | 0.2995 | 0.8850 | 0.4475 | 0.9586 | 0.2957 | 45544 | 1656 | 92 | 708 |
 
-The confusion counts are pooled out-of-fold counts, so each development record contributes exactly once. Positive class means an APS failure.
-
-## Cross-validation results (mean and standard deviation across folds)
+## Cross-validation results (mean and standard deviation)
 
 | Model | Precision mean | Precision SD | Recall mean | Recall SD | F1 mean | F1 SD | ROC-AUC mean | ROC-AUC SD | AP mean | AP SD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Logistic Regression | 0.3921 | 0.0217 | 0.8850 | 0.0163 | 0.5430 | 0.0200 | 0.9533 | 0.0165 | 0.7293 | 0.0206 |
+| Random Forest | 0.4696 | 0.0309 | 0.8287 | 0.0260 | 0.5993 | 0.0303 | 0.9803 | 0.0066 | 0.6803 | 0.0379 |
 | K-Nearest Neighbors | 0.8018 | 0.0290 | 0.5037 | 0.0267 | 0.6183 | 0.0229 | 0.9038 | 0.0056 | 0.6402 | 0.0140 |
+| Decision Tree | 0.3592 | 0.0293 | 0.8262 | 0.0223 | 0.4998 | 0.0253 | 0.8741 | 0.0491 | 0.4654 | 0.0755 |
 | Gaussian Naive Bayes | 0.3014 | 0.0288 | 0.8850 | 0.0288 | 0.4491 | 0.0331 | 0.9584 | 0.0053 | 0.2977 | 0.0284 |
 
-The fold summary describes variation among the five validation folds. It can differ slightly from the pooled out-of-fold metrics because pooled metrics calculate scores across all predictions together.
+## Learning-curve summary
 
-## Findings and model comparison
+| Model | Final training AP | Final validation AP | Final AP gap | Validation AP change (first to last) |
+| --- | --- | --- | --- | --- |
+| Logistic Regression | 0.8172 | 0.7284 | 0.0889 | 0.2025 |
+| Random Forest | 0.9001 | 0.6617 | 0.2384 | 0.1299 |
+| K-Nearest Neighbors | 0.8391 | 0.6335 | 0.2055 | 0.1426 |
+| Decision Tree | 0.6529 | 0.4367 | 0.2162 | 0.1748 |
+| Gaussian Naive Bayes | 0.3012 | 0.2973 | 0.0039 | 0.0290 |
 
-- Highest Average Precision: **Logistic Regression** (0.7272); Average Precision is particularly informative for a rare positive class.
-- Highest recall: **Logistic Regression and Gaussian Naive Bayes** (0.8850, tied), meaning these models found the largest share of APS failures at the chosen threshold.
-- Highest F1-score: **K-Nearest Neighbors** (0.6186), balancing precision and recall at the chosen threshold.
-- Precision and recall trade-offs matter: false alarms and missed failures have different consequences. The confusion matrices and probability-based metrics should be considered alongside a threshold-specific score.
-- These results compare only the three Member 3 models and do not establish the team's final best model. Member 4 should add their model's results using the same development split, five-fold protocol, metrics, and threshold before making a team-wide comparison.
+A large final training-validation gap can indicate overfitting; low, close scores can suggest underfitting; validation performance that continues to rise with sample size suggests additional data may help. Interpret these patterns alongside the plotted curves and fold variability.
+
+At the largest training size, the three largest training-validation AP gaps were for Random Forest, Decision Tree, K-Nearest Neighbors. This suggests those configurations have a larger generalization gap in these curves. Gaussian Naive Bayes had the lowest final validation AP (0.2973); consider its low validation performance alongside its small gap when discussing possible underfitting. Validation AP increased from the first to last training size for all five configurations, though the size of that increase varied.
 
 ## Limitations
 
-- Results are cross-validation estimates from development data, not a final score on the untouched official test set.
-- Each model uses one specified configuration; there was no hyperparameter search or threshold tuning.
-- The 0.5 threshold is a consistent comparison rule, but the operationally preferred threshold may differ depending on the relative costs of false alarms and missed failures.
-- Class imbalance is substantial. Logistic Regression uses balanced class weights as requested, while KNN and Gaussian Naive Bayes use their standard defaults; no resampling was used.
-- Gaussian Naive Bayes assumes conditional feature independence and Gaussian feature distributions. KNN relies on distances in a high-dimensional feature space. These assumptions can limit their performance.
-
-## Handover for Member 4
-
-Use this report's pooled out-of-fold metrics and confusion counts for the three classical baselines. For a fair final comparison, evaluate the other model with the same 48,000 development records, shuffled five-fold stratification (`random_state=42`), pipeline-contained preprocessing, 0.5 threshold, and the same five metrics. Keep holdout and official test data out of model selection. Then compare precision/recall trade-offs and Average Precision as well as F1; do not infer a single winner from accuracy alone.
+- Tree-model settings are documented baseline configurations, not the result of exhaustive hyperparameter tuning.
+- No probability-threshold tuning was performed. The threshold suited to maintenance operations depends on the costs of missed failures and false alarms.
+- These are development cross-validation estimates, not official test-set results.
 
 ## Output files
 
-- `results/member3_model_comparison.csv`: pooled out-of-fold results and fold mean/standard deviation.
-- `results/member3_cv_results.csv`: fold-level results, confusion counts, and fold summaries.
-- `results/member3_confusion_matrices.png`: pooled out-of-fold confusion matrices.
+- `results/member3_model_comparison.csv`: pooled OOF scores and CV mean/standard deviation.
+- `results/member3_cv_results.csv`: fold-level results and summaries.
+- `results/member3_confusion_matrices.png`: pooled OOF confusion matrices.
+- `results/member3_learning_curve_results.csv`: training and validation AP by model and sample size.
+- `results/member3_learning_curves.png`: learning-curve plots for all five models.
 - `results/Member3_Model_Evaluation_Report.md`: this report.
