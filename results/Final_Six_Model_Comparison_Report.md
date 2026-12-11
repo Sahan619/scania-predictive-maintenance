@@ -65,3 +65,60 @@ test-set performance.
   tuned higher-learning-rate candidate.
 - The official test dataset has not been evaluated here.
 - No new model training was performed during this comparison.
+
+
+## 7. Official Test Dataset Evaluation — Tuned XGBoost
+
+After cross-validation and hyperparameter tuning, the selected
+XGBoost configuration was trained using the complete original
+training dataset and evaluated on the separate official test dataset.
+
+### Selected Configuration
+
+- Number of estimators: 300
+- Maximum tree depth: 6
+- Learning rate: 0.10
+- Subsample: 0.8
+- Column sample by tree: 0.8
+- Decision threshold: 0.5
+
+### Official Test Performance
+
+| Metric | Score |
+|---|---:|
+| Precision | 0.8933 |
+| Recall | 0.8480 |
+| F1-score | 0.8700 |
+| ROC-AUC | 0.9949 |
+| Average Precision | 0.9297 |
+
+### Official Test Confusion Matrix
+
+| index | Predicted Non-APS | Predicted APS Failure |
+| --- | --- | --- |
+| Actual Non-APS | 15587 | 38 |
+| Actual APS Failure | 57 | 318 |
+
+### Confusion Matrix Interpretation
+
+- True Negatives: 15,587
+- False Positives: 38
+- False Negatives: 57
+- True Positives: 318
+
+The tuned XGBoost model correctly identified 318 of the 375
+APS failure cases in the official test dataset.
+
+It missed 57 actual APS failures and generated 38 false alarms.
+
+### Discussion
+
+The official test results demonstrate strong performance in
+identifying APS failures. The model achieved an Average
+Precision of approximately 92.97% and an F1-score of
+approximately 87.00%.
+
+These results provide an independent evaluation of the tuned
+XGBoost model. They are reported separately from the six-model
+cross-validation comparison.
+
