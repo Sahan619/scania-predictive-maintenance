@@ -60,12 +60,15 @@ test-set performance.
 
 ## 6. Limitations
 
-- The comparison uses previously saved results.
-- XGBoost represents the baseline configuration, not the
-  tuned higher-learning-rate candidate.
-- The official test dataset has not been evaluated here.
-- No new model training was performed during this comparison.
+The six-model comparison uses previously saved cross-validation results.
 
+The XGBoost result in the six-model comparison represents the baseline configuration, not the tuned higher-learning-rate configuration.
+
+The five classical models were not evaluated on the official test dataset as part of this comparison.
+
+The tuned XGBoost model was evaluated separately using the official test dataset, as presented in Section 7.
+
+No new model training was performed during the six-model comparison.
 
 ## 7. Official Test Dataset Evaluation — Tuned XGBoost
 
